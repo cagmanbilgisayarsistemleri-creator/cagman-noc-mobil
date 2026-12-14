@@ -1,0 +1,5 @@
+gizli/
+node_modules/
+uygulama/www/
+uygulama/node_modules/
+gorsel/*.png

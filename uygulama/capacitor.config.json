@@ -1,0 +1,22 @@
+{
+  "appId": "com.cagman.noc",
+  "appName": "BROSTECH NOC",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false,
+    "backgroundColor": "#040a16"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}

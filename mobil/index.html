@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>BROSTECH NOC</title>
+<link rel="stylesheet" href="stil.css">
+<script src="tema.js"></script>
+</head>
+<body>
+<header class="ust" id="ust">
+  <button class="geri gizli" id="geri" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="ust-orta"><h1 id="baslik">Durum</h1><small id="altBaslik"></small></div>
+  <div class="ust-sag">
+    <div class="canli" id="canli" title="Bağlantı"><i></i><span>Canlı</span></div>
+    <button class="ayar-dugme" id="ayarAc" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+</header>
+
+<main id="ekran" class="ekran"></main>
+
+<nav class="sekmeler" id="sekmeler">
+  <button data-s="durum" class="on"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Durum</button>
+  <button data-s="alarm"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Alarmlar<b class="rozet gizli" id="rAlarm"></b></button>
+  <button data-s="destek"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Destek<b class="rozet gizli" id="rDestek"></b></button>
+  <button data-s="musteri"><svg viewBox="0 0 24 24"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg>Müşteriler</button>
+</nav>
+
+<div class="perde gizli" id="perde"><div class="sayfa-alt" id="sayfaAlt" role="dialog" aria-modal="true"></div></div>
+<div class="serit gizli" id="serit" role="status"></div>
+
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

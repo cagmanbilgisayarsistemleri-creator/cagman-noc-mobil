@@ -1,0 +1,20 @@
+{
+  "name": "cagman-noc-mobil",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Çağman NOC iPhone uygulaması (Capacitor kabuğu) — Telegram bildirimlerinin yerine",
+  "scripts": {
+    "web": "node betik/kopyala.js",
+    "esitle": "node betik/kopyala.js && npx cap sync ios && node betik/yerel_eklenti.js"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/push-notifications": "^8.1.3",
+    "@capgo/capacitor-native-biometric": "^8.9.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}
