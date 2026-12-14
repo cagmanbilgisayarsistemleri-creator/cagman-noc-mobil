@@ -14,7 +14,8 @@
     if (f < 86400) return Math.floor(f / 3600) + " sa";
     return Math.floor(f / 86400) + " gün";
   }
-  var DEMO_MOD = true;      // ilk TestFlight sürümü: NOC bağlantısı eklenene kadar örnek veri
+  var NOC = window.NOC || { yerli: false };
+  var DEMO_MOD = !NOC.yerli;      // tarayıcıda (tasarım / ekran görüntüsü) örnek veri; iPhone'da gerçek merkez
 
   /* ---------------------------------------------------------------- simgeler */
   var IK = {
@@ -53,7 +54,7 @@
 
   /* ---------------------------------------------------------------- veri */
   var D = window.DEMO;
-  var Veri = {
+  var Veri = NOC.yerli ? NOC.veri : {
     ozet: function () { return Promise.resolve({ musteriler: D.musteriler, alarmlar: D.alarmlar, destek: D.destek }); },
     alarmlar: function () { return Promise.resolve(D.alarmlar); },
     alarmOnayla: function (anahtarlar) {
@@ -121,10 +122,14 @@
   });
 
   function rozetler() {
-    var a = D.alarmlar.filter(function (x) { return !x.onay; }).length;
-    var d = D.destek.filter(function (x) { return x.durum === "acik" && !x.yanit; }).length;
-    $("#rAlarm").textContent = a; $("#rAlarm").classList.toggle("gizli", !a);
-    $("#rDestek").textContent = d; $("#rDestek").classList.toggle("gizli", !d);
+    function yaz(al, de) {
+      var a = al.filter(function (x) { return !x.onay; }).length;
+      var d = de.filter(function (x) { return x.durum === "acik" && !x.yanit; }).length;
+      $("#rAlarm").textContent = a; $("#rAlarm").classList.toggle("gizli", !a);
+      $("#rDestek").textContent = d; $("#rDestek").classList.toggle("gizli", !d);
+    }
+    if (DEMO_MOD) return yaz(D.alarmlar, D.destek);
+    Promise.all([Veri.alarmlar(), Veri.destek()]).then(function (r) { yaz(r[0], r[1]); }, function () {});
   }
 
   /* ---------------------------------------------------------------- parçalar */
@@ -164,7 +169,7 @@
   function musteriSatiri(m) {
     var sinif = DURUM[m.durum] || "yok";
     var alt = m.alarm_kritik ? m.alarm_kritik + " kritik" + (m.alarm_uyari ? " · " + m.alarm_uyari + " uyarı" : "")
-      : m.alarm_uyari ? m.alarm_uyari + " uyarı" : m.cihaz + " cihaz · " + m.istemci + " bilgisayar · sorun yok";
+      : m.alarm_uyari ? m.alarm_uyari + " uyarı" : m.cihaz + " cihaz" + (m.istemci ? " · " + m.istemci + " bilgisayar" : "") + " · sorun yok";
     return '<button class="satir" data-musteri="' + m.id + '"><span class="nokta n-' + sinif + '"></span>' +
       '<div class="govde"><div class="bas">' + esc(m.ad) + '</div><div class="alt">' + esc(m.son_olay && m.durum !== "ok" ? m.son_olay.mesaj : alt) + "</div></div>" +
       kivilcim(m.kivilcim, m.durum) + IK.ok.replace("<svg", '<svg class="ok-sag"') + "</button>";
@@ -368,7 +373,7 @@
     }
     $("#ekran").innerHTML =
       '<div class="kart cihaz-kart"><span class="simge s-ok">' + IK.baglanti + '</span><div class="govde"><b>BROSTECH NOC merkezi</b><small>' +
-      (DEMO_MOD ? "Örnek veriyle çalışıyor · henüz eşleştirilmedi" : "203.0.113.10:5543 · bağlı") + "</small></div>" +
+      (DEMO_MOD ? "Örnek veriyle çalışıyor · henüz eşleştirilmedi" : esc((NOC.bag() || {}).adres || "") + " · bağlı") + "</small></div>" +
       '<button class="kucuk-dugme" data-git-ic="eslestir">' + (DEMO_MOD ? "Eşleştir" : "Değiştir") + "</button></div>" +
       '<div class="bolum">Bildirimler</div><div class="kart liste duz ayar-liste">' +
       anahtar("kritik", "Kritik alarmlar", "Cihaz erişilemiyor, hizmet durdu") +
@@ -388,6 +393,7 @@
       b.addEventListener("click", function () {
         var k = b.dataset.anahtarAyar, x = ayarlar(); x[k] = !x[k]; ayarYaz(x);
         $(".anahtar", b).classList.toggle("acik", x[k]);
+        if (!DEMO_MOD && k !== "faceid") NOC.tercih({ kritik: x.kritik, uyari: x.uyari, destek: x.destek, mesaj: x.mesaj, sonuc: x.sonuc, sessiz: x.sessiz }).catch(hataGoster);
       });
     });
     $$("[data-tema]").forEach(function (b) {
@@ -399,7 +405,7 @@
     $("[data-git-ic]").addEventListener("click", function () { git("eslestir", null, true); });
     $("#ayir").addEventListener("click", function () {
       onaySor({ simge: IK.telefon, renk: "kritik", baslik: "Bağlantı kaldırılsın mı?", metin: "Bu telefon NOC'tan ayrılır, bildirim gelmez. Yeniden bağlanmak için yeni eşleştirme kodu gerekir.", dugme: "Bağlantıyı kaldır", tehlike: true })
-        .then(function (e) { if (e) { serit("Bağlantı kaldırıldı"); git("eslestir"); } });
+        .then(function (e) { if (!e) return; (DEMO_MOD ? Promise.resolve() : NOC.cikis()).then(function () { serit("Bağlantı kaldırıldı"); git("eslestir"); }); });
     });
   };
 
@@ -433,7 +439,12 @@
       if (!/^[\w.-]+(:\d+)?$/.test($("#esAdres").value.trim())) { serit("Merkez adresini IP:port olarak yazın"); return; }
       if (giris.value.length !== 8) { serit("8 haneli kodu yazın"); return; }
       localStorage.setItem("noc.adres", $("#esAdres").value.trim());
-      serit("Eşleştirme NOC bağlantısı eklenince çalışacak");
+      if (DEMO_MOD) { serit("Tarayıcıda örnek veriyle çalışıyor"); return; }
+      var d = $("#esBaglan"); d.disabled = true; d.textContent = "Bağlanıyor…";
+      NOC.eslestir($("#esAdres").value.trim(), giris.value).then(function (r) {
+        serit(r.bio ? "Bağlandı · riskli işlemler Face ID ister" : "Bağlandı · bu telefonda Face ID yok, riskli işlemler yapılamaz");
+        baslat();
+      }, function (e) { d.disabled = false; d.textContent = "Bağlan"; hataGoster(e); });
     });
   };
 
@@ -479,7 +490,7 @@
       cihazlar.sort(function (a, b) { return ((a.durum === "down" ? 0 : a.uyari ? 1 : 2) - (b.durum === "down" ? 0 : b.uyari ? 1 : 2)) || a.ad.localeCompare(b.ad, "tr"); });
       pcler = pcler.slice().sort(function (a, b) { return ((!a.canli ? 0 : a.sorun ? 1 : 2) - (!b.canli ? 0 : b.sorun ? 1 : 2)); });
       var sek = musteriSekme[mid] || "cihaz";
-      baslik(m.ad, m.cihaz + " cihaz · " + m.istemci + " bilgisayar");
+      baslik(m.ad, m.cihaz + " cihaz" + (m.istemci ? " · " + m.istemci + " bilgisayar" : ""));
       var h = '<div class="kart baslik-kart"><div class="buyuk s-' + (sinif === "yok" ? "bilgi" : sinif) + '">' + esc(basHarf(m.ad)) + "</div>" +
         "<div><h2>" + esc(m.ad) + "</h2><p>" + (m.durum === "ok" ? "Tüm sistemler çalışıyor" : (m.alarm_kritik ? m.alarm_kritik + " kritik · " : "") + m.alarm_uyari + " uyarı") + "</p></div></div>";
       if (alarmlar.length) h += '<div class="bolum">Açık alarmlar</div><div class="kart liste">' + alarmlar.map(alarmSatiri).join("") + "</div>";
@@ -615,7 +626,7 @@
           t.hedef = p.musteri_ad + " · " + p.ad;
           onaySor(t).then(function (e) {
             if (!e) return;
-            Veri.komut(iid, i).then(function () { serit("Gönderildi · ajan bir dakika içinde uygular, sonuç bildirim olarak gelecek"); });
+            Veri.komut(iid, i, b.dataset.tur).then(function () { serit("Gönderildi · ajan bir dakika içinde uygular, sonuç bildirim olarak gelecek"); }, hataGoster);
           });
         });
       });
@@ -665,12 +676,47 @@
     clearTimeout(seritZaman); seritZaman = setTimeout(function () { s.classList.add("gizli"); }, 3200);
   }
 
+  function hataGoster(e) {
+    var m = (e && e.message) || "Bir sorun oluştu";
+    if (m === "Vazgeçildi") return;
+    serit(m);
+    $("#serit").classList.add("hata"); setTimeout(function () { $("#serit").classList.remove("hata"); }, 3400);
+  }
+  /* bildirime dokununca ilgili ekran */
+  function hedefAc(h) {
+    var a = String(h || "").split("/");
+    if (a[0] === "sohbet") { sekme = "destek"; sekmeSec("destek"); git("destek"); git("sohbet", +a[1], true); }
+    else if (a[0] === "pc") { sekme = "musteri"; sekmeSec("musteri"); git("musteri"); git("pc", +a[1], true); }
+    else { sekme = "alarm"; sekmeSec("alarm"); git("alarm"); }
+  }
+  var kilitZaman = 0;
+  function kilitAc() {
+    if (DEMO_MOD || !ayarlar().faceid) return Promise.resolve(true);
+    document.body.classList.add("kilitli");
+    return NOC.kilit().then(function (t) { if (t) document.body.classList.remove("kilitli"); return t; });
+  }
+  function baslat() {
+    sekme = "durum"; sekmeSec("durum"); git("durum"); rozetler();
+    NOC.bildirimKur(hedefAc);
+    NOC.tercih((function (x) { return { kritik: x.kritik, uyari: x.uyari, destek: x.destek, mesaj: x.mesaj, sonuc: x.sonuc, sessiz: x.sessiz }; })(ayarlar())).catch(function () {});
+  }
+
   /* ---------------------------------------------------------------- başlat */
   if (/[?&]tema=(acik|koyu)/.test(location.search)) localStorage.setItem("noc.tema", location.search.match(/tema=(acik|koyu)/)[1]);
   temaUygula();
-  var ilk = (location.hash || "#durum").slice(1).split("/");
   function sekmeSec(ad) { $$("#sekmeler button").forEach(function (x) { x.classList.toggle("on", x.dataset.s === ad); }); }
-  if (ilk[0] === "sohbet") { sekmeSec("destek"); git("destek"); git("sohbet", +ilk[1], true); }
+  var ilk = (location.hash || "#durum").slice(1).split("/");
+  if (!DEMO_MOD) {
+    window.addEventListener("noc-eslesme-yok", function () { git("eslestir"); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { kilitZaman = Date.now(); return; }
+      if (kilitZaman && Date.now() - kilitZaman > 180000) kilitAc();            // 3 dk'dan uzun arka planda kaldıysa
+      if (NOC.bagli() && yigin.length && yigin[yigin.length - 1].ad !== "eslestir") { ciz(); rozetler(); }   // dönünce tazele
+    });
+    if (!NOC.bagli()) git("eslestir");
+    else kilitAc().then(function () { baslat(); });
+  }
+  else if (ilk[0] === "sohbet") { sekmeSec("destek"); git("destek"); git("sohbet", +ilk[1], true); }
   else if (ilk[0] === "pc") { sekmeSec("musteri"); git("musteri"); git("musteriDetay", 7, true); git("pc", +ilk[1], true); }
   else if (ilk[0] === "musteriDetay") { git("musteri"); git("musteriDetay", +ilk[1], true); }
   else if (ilk[0] === "cihaz") { sekmeSec("musteri"); git("musteri"); git("musteriDetay", 7, true); git("cihaz", +ilk[1], true); if (ilk[2]) setTimeout(function () { $('[data-port="' + ilk[2] + '"]').click(); }, 250); }
@@ -680,6 +726,6 @@
   else if (ilk[0] === "alarmDetay") { sekmeSec("alarm"); git("alarm"); git("alarmDetay", decodeURIComponent(ilk[1]), true); }
   else if (ilk[0] === "onay") { sekmeSec("musteri"); git("musteri"); git("pc", 102, true); setTimeout(function () { $('[data-islem="restart"]').click(); }, 200); }
   else { sekme = ilk[0] in BASLIK ? ilk[0] : "durum"; $$("#sekmeler button").forEach(function (x) { x.classList.toggle("on", x.dataset.s === sekme); }); git(sekme); }
-  rozetler();
+  if (DEMO_MOD) rozetler();
   if (DEMO_MOD) { $("#canli").classList.add("ornek"); $("#canli span").textContent = "Örnek veri"; }
 })();
