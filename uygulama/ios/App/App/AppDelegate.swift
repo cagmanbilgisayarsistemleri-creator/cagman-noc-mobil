@@ -12,6 +12,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         bildirimDugmeleri()
+        // Çift dokunuş / iki parmakla büyütmeyi kapat (uygulama ekranı sabit ölçekte kalsın)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let vc = self?.window?.rootViewController as? CAPBridgeViewController, let sv = vc.webView?.scrollView else { return }
+            sv.minimumZoomScale = 1; sv.maximumZoomScale = 1; sv.bouncesZoom = false
+            sv.pinchGestureRecognizer?.isEnabled = false
+        }
         return true
     }
 

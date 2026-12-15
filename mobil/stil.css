@@ -12,6 +12,8 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body *{touch-action:manipulation}
 html,body{margin:0;height:100%}
 body{background:var(--zemin);color:var(--metin);font:15px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;overscroll-behavior-y:none}
@@ -363,3 +365,44 @@ body.kilitli::after{content:"Kilitli · Face ID ile açın";position:fixed;inset
 .cipler{display:flex;flex-wrap:wrap;gap:8px;margin:0 2px}
 .cip-dugme{height:34px;padding:0 14px;border-radius:17px;background:var(--kart);border:.5px solid var(--cizgi2);color:var(--metin);font-size:14px}
 .cip-dugme:active{background:var(--kart2)}
+
+/* durum panosu (2026-12-15) */
+button.genel{display:block;width:100%;text-align:left}
+.genel-metin{flex:1;min-width:0}
+.genel .ok-sag{width:18px;height:18px;color:var(--silik);flex:none}
+.kutular.uclu{grid-template-columns:repeat(3,1fr);gap:8px}
+.kutular.uclu .kutu{padding:12px 12px 11px;min-height:92px;display:flex;flex-direction:column;justify-content:flex-start}
+.kutular.uclu .kutu b{font-size:28px;line-height:1;margin:0 0 8px;color:var(--metin)}
+.kutular.uclu .kutu b em{font-style:normal;font-size:15px;font-weight:600;color:var(--silik);margin-left:1px}
+.kutular.uclu .kutu span{font-size:13px;font-weight:600;color:var(--metin);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kutular.uclu .kutu small{font-size:11.5px;color:var(--silik);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kutu.k-kritik{border-color:rgba(251,84,112,.45);background:linear-gradient(180deg,var(--kirmizi-z),transparent 80%),var(--kart)}
+.kutu.k-kritik b{color:var(--kirmizi)!important}
+.kutu.k-uyari{border-color:rgba(251,191,36,.4);background:linear-gradient(180deg,var(--sari-z),transparent 80%),var(--kart)}
+.kutu.k-uyari b{color:var(--sari)!important}
+.kutu.k-bilgi{border-color:rgba(34,211,238,.4);background:linear-gradient(180deg,var(--cyan-z),transparent 80%),var(--kart)}
+.kutu.k-bilgi b{color:var(--cyan)!important}
+button.kutu:active,button.genel:active,.dikkat2:active{filter:brightness(1.15)}
+.dikkat2{min-height:58px}
+.dikkat2 .nokta{margin:0 2px}
+.dikkat2 .alt2{color:var(--soluk);-webkit-line-clamp:1}
+.dikkat2 .ince,.satir .ince{font-weight:400;color:var(--soluk)}
+.sag-blok{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.sag-blok .sure{font-size:12px;color:var(--silik)}
+.ok-sag{width:16px;height:16px;color:var(--silik);flex:none}
+.sayi-cip{flex:none;min-width:24px;height:22px;padding:0 7px;border-radius:11px;display:inline-grid;place-items:center;font-size:12px;font-weight:700}
+.sayi-cip.c-kritik{background:var(--kirmizi-z);color:var(--kirmizi)} .sayi-cip.c-uyari{background:var(--sari-z);color:var(--sari)}
+.satir.daha{justify-content:center;color:var(--cyan);font-size:14px;font-weight:500;min-height:46px}
+.bos.rahat{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:14px;text-align:center}
+.bos.rahat b{font-size:16px} .bos.rahat small{color:var(--soluk)}
+.alt-not{margin:22px 0 6px;text-align:center;font-size:12px;color:var(--silik)}
+.zaman-cizelgesi .olay{padding:10px 14px;align-items:flex-start}
+.zaman-cizelgesi .olay .nokta{width:8px;height:8px;margin-top:6px}
+.zaman-cizelgesi .ince-bas{font-weight:500;font-size:14px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.zaman-cizelgesi .alt2{color:var(--silik);font-size:12px}
+#cekYenile{position:fixed;left:50%;top:calc(var(--ust) + var(--ust-bosluk) + 6px);z-index:15;width:34px;height:34px;border-radius:50%;
+  background:var(--kart2);border:.5px solid var(--cizgi2);display:grid;place-items:center;color:var(--cyan);opacity:0;
+  transform:translate(-50%,-40px);transition:transform .2s,opacity .2s;pointer-events:none}
+#cekYenile svg{width:18px;height:18px}
+#cekYenile.donuyor{opacity:1;transform:translate(-50%,12px);animation:don .7s linear}
+@keyframes don{to{transform:translate(-50%,12px) rotate(360deg)}}

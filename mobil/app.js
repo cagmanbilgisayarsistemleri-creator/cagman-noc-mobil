@@ -26,6 +26,7 @@
     sunucu: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>',
     pc: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
     oynat: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    saat: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     yenile: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
     guc: '<svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>',
     iptal: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
@@ -56,6 +57,24 @@
   var D = window.DEMO;
   var Veri = NOC.yerli ? NOC.veri : {
     ozet: function () { return Promise.resolve({ musteriler: D.musteriler, alarmlar: D.alarmlar, destek: D.destek }); },
+    panoEk: function () {
+      var pc = [], ad = {};
+      D.musteriler.forEach(function (m) { ad[m.id] = m.ad; });
+      Object.keys(D.istemciler).forEach(function (mid) {
+        D.istemciler[mid].forEach(function (b) {
+          pc.push({ id: b.id, ad: b.ad, musteri_ad: ad[mid] || "", sunucu: b.tur === "sunucu", canli: !!b.canli, son: b.son, disk: b.disk, sorun: !!b.sorun, kullanici: b.kullanici });
+        });
+      });
+      var t = Math.floor(Date.now() / 1000);
+      return Promise.resolve({ pc: pc,
+        sureler: [{ ad: "ornekbeton.com.tr", tur: "SSL sertifikası", musteri_ad: "Örnek Beton A.Ş.", kalan: 6 },
+                  { ad: "Microsoft 365 aboneliği", tur: "Lisans", musteri_ad: "Akın Hidrolik", kalan: 21 }],
+        olaylar: [{ ts: t - 360, seviye: "kritik", mesaj: "DC01 erişilemiyor", musteri_ad: "Örnek Beton A.Ş." },
+                  { ts: t - 2400, seviye: "uyari", mesaj: "SQL yedeği 31 saattir alınmadı", musteri_ad: "Deniz Bağlantı Elemanları" },
+                  { ts: t - 4100, seviye: "bilgi", mesaj: "Logo hizmetleri başlatıldı (telefon)", musteri_ad: "Örnek Beton A.Ş." },
+                  { ts: t - 7300, seviye: "uyari", mesaj: "Disk C: %91 dolu", musteri_ad: "Akın Hidrolik" },
+                  { ts: t - 9800, seviye: "bilgi", mesaj: "Düzeldi: WAN gecikmesi normale döndü", musteri_ad: "Deniz Bağlantı Elemanları" }] });
+    },
     alarmlar: function () { return Promise.resolve(D.alarmlar); },
     alarmOnayla: function (anahtarlar) {
       D.alarmlar.forEach(function (a) { if (anahtarlar.indexOf(a.anahtar) >= 0) a.onay = 1; });
@@ -187,40 +206,160 @@
   }
 
   /* ---------------------------------------------------------------- ekranlar */
+  /* Alt sekmeyi değiştir (panodaki kutulardan) */
+  function sekmeAc(ad) {
+    sekme = ad;
+    $$("#sekmeler button").forEach(function (x) { x.classList.toggle("on", x.dataset.s === ad); });
+    git(ad);
+  }
+
+  /* Durum panosu ek bölümleri: bilgisayar/sunucu, yaklaşan süreler, son olaylar */
+  function panoEkCiz(no) {
+    var yer = $("#panoEk");
+    if (!yer || !Veri.panoEk) return;
+    Veri.panoEk().then(function (e) {
+      if (!guncel(no) || !$("#panoEk")) return;
+      var h = "";
+      if (e.pc && e.pc.length) {
+        var acik = e.pc.filter(function (b) { return b.canli; }).length;
+        var sunucular = e.pc.filter(function (b) { return b.sunucu; });
+        var kapaliSunucu = sunucular.filter(function (b) { return !b.canli && b.son && Date.now() / 1000 - b.son < 30 * 86400; });   // 30 günden eski: kaldırılmış sayılır
+        var diskDolu = e.pc.filter(function (b) { return b.canli && b.disk >= 90; }).sort(function (a, b) { return b.disk - a.disk; });
+        h += '<div class="bolum">Bilgisayarlar</div><div class="kutular uclu">' +
+          '<div class="kart kutu sabit"><b>' + acik + '<em>/' + e.pc.length + "</em></b><span>Çevrimiçi</span><small>ajanlı bilgisayar</small></div>" +
+          '<div class="kart kutu sabit' + (kapaliSunucu.length ? " k-kritik" : "") + '"><b>' + kapaliSunucu.length + "</b><span>Sunucu kapalı</span><small>" + sunucular.length + " sunucudan</small></div>" +
+          '<div class="kart kutu sabit' + (diskDolu.length ? " k-uyari" : "") + '"><b>' + diskDolu.length + "</b><span>Disk dolu</span><small>%90 ve üstü</small></div></div>";
+        var liste = kapaliSunucu.map(function (b) { return [b, "kritik", "Sunucu rapor göndermiyor · " + once(b.son)]; })
+          .concat(diskDolu.slice(0, 4).map(function (b) { return [b, "uyari", "Disk %" + Math.round(b.disk) + " dolu"]; }));
+        if (liste.length) h += '<div class="kart liste" style="margin-top:10px">' + liste.slice(0, 6).map(function (x) {
+          var b = x[0];
+          return '<button class="satir dikkat2" data-pc="' + b.id + '"><span class="simge s-' + x[1] + '">' + (b.sunucu ? IK.sunucu || IK.pc : IK.pc) + "</span>" +
+            '<div class="govde"><div class="bas">' + esc(b.ad) + ' <span class="ince">· ' + esc(b.musteri_ad) + "</span></div>" +
+            '<div class="alt2">' + esc(x[2]) + "</div></div>" + IK.ok.replace("<svg", '<svg class="ok-sag"') + "</button>";
+        }).join("") + "</div>";
+      }
+      if (e.sureler && e.sureler.length) {
+        h += '<div class="bolum">Yaklaşan süreler</div><div class="kart liste">' + e.sureler.slice(0, 5).map(function (x) {
+          var r = x.kalan <= 7 ? "kritik" : "uyari";
+          return '<div class="satir"><span class="simge s-' + r + '">' + IK.saat + "</span>" +
+            '<div class="govde"><div class="bas">' + esc(x.ad) + '</div><div class="alt2">' + esc(x.tur) + (x.musteri_ad ? " · " + esc(x.musteri_ad) : "") + "</div></div>" +
+            '<span class="sayi-cip c-' + r + '">' + (x.kalan < 0 ? "doldu" : x.kalan + " gün") + "</span></div>";
+        }).join("") + "</div>";
+      }
+      if (e.olaylar && e.olaylar.length) {
+        h += '<div class="bolum">Son olaylar</div><div class="kart liste zaman-cizelgesi">' + e.olaylar.slice(0, 8).map(function (o) {
+          var r = o.seviye === "kritik" ? "kritik" : o.seviye === "uyari" ? "uyari" : "ok";
+          return '<div class="satir olay"><span class="nokta n-' + r + '"></span><div class="govde"><div class="bas ince-bas">' + esc(o.mesaj) + "</div>" +
+            '<div class="alt2">' + (o.musteri_ad ? esc(o.musteri_ad) + " · " : "") + once(o.ts) + "</div></div></div>";
+        }).join("") + "</div>";
+      }
+      yer.innerHTML = h;
+    }).catch(function () {});
+  }
+
+  /* Aşağı çekince yenile + Durum ekranında 30 sn'de bir kendiliğinden */
+  function tazele() {
+    var u = yigin[yigin.length - 1];
+    if (!u || u.ad === "eslestir" || u.ad === "sohbet") return;
+    cizNo++;
+    EKRAN[u.ad](u.arg);
+  }
+  (function () {
+    var bas = null, fark = 0, gosterge = document.createElement("div");
+    gosterge.id = "cekYenile"; gosterge.innerHTML = IK.yenile; document.body.appendChild(gosterge);
+    document.addEventListener("touchstart", function (e) {
+      bas = (window.scrollY <= 0 && !document.body.classList.contains("kilitli") && !e.target.closest(".kaydir,.sayfa-alt,input,textarea")) ? e.touches[0].clientY : null; fark = 0;
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (bas == null) return;
+      fark = Math.max(0, Math.min(120, e.touches[0].clientY - bas));
+      gosterge.style.transform = "translate(-50%," + (fark * 0.6 - 40) + "px) rotate(" + fark * 3 + "deg)";
+      gosterge.style.opacity = Math.min(1, fark / 70);
+    }, { passive: true });
+    document.addEventListener("touchend", function () {
+      if (bas != null && fark > 80) { gosterge.classList.add("donuyor"); tazele(); setTimeout(function () { gosterge.classList.remove("donuyor"); }, 700); }
+      gosterge.style.transform = ""; gosterge.style.opacity = ""; bas = null; fark = 0;
+    });
+    setInterval(function () {
+      var u = yigin[yigin.length - 1];
+      if (u && u.ad === "durum" && document.visibilityState === "visible" && !document.body.classList.contains("kilitli") && $("#perde").classList.contains("gizli")) tazele();
+    }, 30000);
+  })();
+
   var EKRAN = {};
 
   EKRAN.durum = function () {
     var no = cizNo;
-    baslik("BROSTECH NOC", "Güncellendi " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }));
+    var onceki = $("#altBaslik") ? $("#altBaslik").textContent : "";
+    baslik("BROSTECH NOC", onceki.indexOf("Güncellendi") === 0 ? onceki : "Yükleniyor…");
     Veri.ozet().then(function (o) {
       if (!guncel(no)) return;
+      $("#altBaslik").textContent = "Güncellendi " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
       var m = o.musteriler, n = m.length;
       var k = m.filter(function (x) { return x.durum === "k"; }).length, u = m.filter(function (x) { return x.durum === "u"; }).length, t = n - k - u;
       var acikAlarm = o.alarmlar.filter(function (a) { return !a.onay; });
+      var kritikAlarm = acikAlarm.filter(function (a) { return a.seviye === "kritik"; });
+      var uyariSay = acikAlarm.length - kritikAlarm.length;
       var bekleyen = o.destek.filter(function (d) { return d.durum === "acik" && !d.yanit; });
-      var acikDestek = o.destek.filter(function (d) { return d.durum === "acik"; });
-      var sorunlu = m.filter(function (x) { return x.durum !== "ok"; }).sort(function (a, b) { return (a.durum === "k" ? 0 : 1) - (b.durum === "k" ? 0 : 1); });
+      var sorunlu = m.filter(function (x) { return x.durum !== "ok"; }).sort(function (a, b) {
+        return (a.durum === "k" ? 0 : 1) - (b.durum === "k" ? 0 : 1) || ((b.son_olay || {}).ts || 0) - ((a.son_olay || {}).ts || 0);
+      });
+      var alarmSay = {};
+      acikAlarm.forEach(function (a) { var key = a.musteri_id || a.musteri_ad; alarmSay[key] = (alarmSay[key] || 0) + 1; });
       var sinif = k ? "kritik" : u ? "uyari" : "ok";
       var baslikMetin = k ? k + " müşteride kritik sorun" : u ? u + " müşteride uyarı var" : "Her şey yolunda";
       var altMetin = sorunlu.length ? sorunlu.length + " / " + n + " müşteri dikkat istiyor" : n + " müşterinin tüm sistemleri çalışıyor";
       function parca(adet, renk) { return adet ? '<i style="flex:' + adet + ";background:" + renk + '"></i>' : ""; }
-      var h = '<div class="kart genel ' + sinif + '"><div class="genel-ust"><div class="genel-isaret s-' + sinif + '">' + (sinif === "ok" ? IK.tik : IK.uyari) + "</div>" +
-        "<div><h2>" + baslikMetin + "</h2><p>" + altMetin + "</p></div></div>" +
+      function kutu(hedef, arg, sayi, ad, alt, renk) {
+        return '<button class="kart kutu' + (sayi ? " k-" + renk : "") + '" data-hizli="' + hedef + '" data-arg="' + arg + '">' +
+          "<b>" + sayi + "</b><span>" + ad + "</span><small>" + alt + "</small></button>";
+      }
+
+      // 1) tek bakışta durum (dokununca müşteriler)
+      var h = '<button class="kart genel ' + sinif + '" data-git="musteri"><div class="genel-ust"><div class="genel-isaret s-' + sinif + '">' + (sinif === "ok" ? IK.tik : IK.uyari) + "</div>" +
+        '<div class="genel-metin"><h2>' + baslikMetin + "</h2><p>" + altMetin + "</p></div>" + IK.ok.replace("<svg", '<svg class="ok-sag"') + "</div>" +
         '<div class="dagilim">' + parca(k, "var(--kirmizi)") + parca(u, "var(--sari)") + parca(t, "var(--yesil)") + "</div>" +
         '<div class="dagilim-not"><span><i style="background:var(--kirmizi)"></i>Kritik <b>' + k + '</b></span><span><i style="background:var(--sari)"></i>Uyarı <b>' + u +
-        '</b></span><span><i style="background:var(--yesil)"></i>Sorunsuz <b>' + t + "</b></span></div></div>" +
-        '<div class="kutular"><button class="kart kutu" data-git="alarm"><div class="k-ust">' + IK.zil + "Açık alarm</div><b>" + acikAlarm.length + "</b><small>" +
-        acikAlarm.filter(function (a) { return a.seviye === "kritik"; }).length + " kritik</small></button>" +
-        '<button class="kart kutu" data-git="destek"><div class="k-ust">' + IK.mesaj + "Destek</div><b>" + acikDestek.length + "</b><small>" +
-        bekleyen.length + " yanıt bekliyor</small></button></div>";
-      if (sorunlu.length) h += '<div class="bolum">Dikkat isteyenler<button data-git="musteri">Tümü</button></div><div class="kart liste">' + sorunlu.map(function (x) {
-        var s2 = x.durum === "k" ? "kritik" : "uyari";
-        return '<button class="dikkat" data-musteri="' + x.id + '"><div class="dikkat-ust"><span class="nokta n-' + s2 + '"></span><span class="bas">' + esc(x.ad) + "</span>" +
-          '<span class="sure">' + (x.son_olay ? once(x.son_olay.ts) : "") + "</span>" + IK.ok.replace("<svg", '<svg class="ok-sag"') + "</div>" +
-          '<div class="dikkat-alt"><span class="mesaj">' + esc(x.son_olay ? x.son_olay.mesaj : "") + "</span>" + kivilcim(x.kivilcim, x.durum, 96, 30) + "</div></button>";
-      }).join("") + "</div>";
-      if (bekleyen.length) h += '<div class="bolum">Yanıt bekleyen destek<button data-git="destek">Tümü</button></div><div class="kart liste">' + bekleyen.slice(0, 2).map(destekSatiri).join("") + "</div>";
+        '</b></span><span><i style="background:var(--yesil)"></i>Sorunsuz <b>' + t + "</b></span></div></button>";
+
+      // 2) üç sayaç: dokununca ilgili liste açılır
+      h += '<div class="kutular uclu">' +
+        kutu("alarm", "kritik", kritikAlarm.length, "Kritik alarm", kritikAlarm.length ? "onay bekliyor" : "yok", "kritik") +
+        kutu("alarm", "acik", uyariSay, "Uyarı", uyariSay ? "onay bekliyor" : "yok", "uyari") +
+        kutu("destek", "", bekleyen.length, "Destek", bekleyen.length ? "yanıt bekliyor" : "bekleyen yok", "bilgi") + "</div>";
+
+      // 3) kritik alarmlar burada onaylanabilir (✓ ya da sola kaydır)
+      if (kritikAlarm.length) h += '<div class="bolum">Kritik alarmlar<button data-hizli="alarm" data-arg="kritik">' +
+        (kritikAlarm.length > 3 ? "Tümü (" + kritikAlarm.length + ")" : "Alarmlar") + '</button></div><div class="kart liste">' +
+        kritikAlarm.slice(0, 3).map(alarmSatiri).join("") + "</div>";
+
+      // 4) dikkat isteyen müşteriler: tek satır + açık alarm sayısı
+      if (sorunlu.length) h += '<div class="bolum">Dikkat isteyenler<button data-git="musteri">Tümü</button></div><div class="kart liste">' + sorunlu.slice(0, 6).map(function (x) {
+        var s2 = x.durum === "k" ? "kritik" : "uyari", say = alarmSay[x.id] || alarmSay[x.ad] || 0;
+        return '<button class="satir dikkat2" data-musteri="' + x.id + '"><span class="nokta n-' + s2 + '"></span>' +
+          '<div class="govde"><div class="bas">' + esc(x.ad) + "</div>" +
+          '<div class="alt2">' + esc(x.son_olay ? x.son_olay.mesaj : (s2 === "kritik" ? "Kritik durum" : "Uyarı var")) + "</div></div>" +
+          '<div class="sag-blok">' + (say ? '<span class="sayi-cip c-' + s2 + '">' + say + "</span>" : "") +
+          '<span class="sure">' + (x.son_olay ? once(x.son_olay.ts) : "") + "</span></div>" + IK.ok.replace("<svg", '<svg class="ok-sag"') + "</button>";
+      }).join("") + (sorunlu.length > 6 ? '<button class="satir daha" data-git="musteri">+' + (sorunlu.length - 6) + " müşteri daha</button>" : "") + "</div>";
+
+      // 5) yanıt bekleyen destek
+      if (bekleyen.length) h += '<div class="bolum">Yanıt bekleyen destek<button data-git="destek">Tümü</button></div><div class="kart liste">' + bekleyen.slice(0, 3).map(destekSatiri).join("") + "</div>";
+
+      if (!sorunlu.length && !bekleyen.length && !kritikAlarm.length)
+        h += '<div class="kart bos rahat">' + IK.tik + "<b>Bekleyen iş yok</b><small>Yeni alarm ya da destek gelince bildirim alırsınız</small></div>";
+      h += '<div id="panoEk"></div><div class="alt-not">Yenilemek için aşağı çekin · 30 sn\'de bir kendiliğinden yenilenir</div>';
+
       $("#ekran").innerHTML = h;
+      panoEkCiz(no);
+      $$("[data-hizli]").forEach(function (b) {
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          if (b.dataset.hizli === "alarm") alarmSuzgec = b.dataset.arg || "acik";
+          sekmeAc(b.dataset.hizli);
+        });
+      });
+      kaydirmaKur();
       rozetler();
     });
   };
@@ -384,7 +523,11 @@
     }
     $("#ekran").innerHTML =
       '<div class="kart cihaz-kart"><span class="simge s-ok">' + IK.baglanti + '</span><div class="govde"><b>BROSTECH NOC merkezi</b><small>' +
-      (DEMO_MOD ? "Örnek veriyle çalışıyor · henüz eşleştirilmedi" : esc((NOC.bag() || {}).adres || "") + " · bağlı") + "</small></div>" +
+      (DEMO_MOD ? "Örnek veriyle çalışıyor · henüz eşleştirilmedi" : (function (b) {
+        var ic = (b.ic || []).filter(function (a) { return a !== b.adres; });
+        return esc(b.adres || "") + " · bağlı" + (ic.length ? "<br>Ofis içi: " + esc(ic.join(", ")) : "") +
+          (b.son && b.son !== b.adres ? "<br>Şu an: " + esc(b.son) : "");
+      })(NOC.bag() || {})) + "</small></div>" +
       '<button class="kucuk-dugme" data-git-ic="eslestir">' + (DEMO_MOD ? "Eşleştir" : "Değiştir") + "</button></div>" +
       '<div class="bolum">Bildirimler</div><div class="kart liste duz ayar-liste">' +
       anahtar("kritik", "Kritik alarmlar", "Cihaz erişilemiyor, hizmet durdu") +
@@ -780,6 +923,7 @@
   function baslat() {
     sekme = "durum"; sekmeSec("durum"); git("durum"); rozetler();
     NOC.bildirimKur(hedefAc);
+    NOC.adresTazele();
     NOC.tercih((function (x) { return { kritik: x.kritik, uyari: x.uyari, destek: x.destek, mesaj: x.mesaj, sonuc: x.sonuc, sessiz: x.sessiz }; })(ayarlar())).catch(function () {});
   }
 

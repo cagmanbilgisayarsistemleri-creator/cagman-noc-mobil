@@ -27,14 +27,42 @@
     }, function (e) { if (e && e.code === "eslesme_yok") { birak(); } throw hata("Bu telefon eşleşmemiş", "eslesme_yok"); });
   }
 
+  /* Denenecek adresler: en son çalışan önce, sonra dış adres, sonra ofis içi adresler.
+     Ofiste modem dış IP'ye içeriden dönmüyorsa iç adres kullanılır. Hepsinde aynı sertifika sabitlemesi geçerlidir. */
+  function adresler(b) {
+    var l = [];
+    [b.son, b.adres].concat(b.ic || []).forEach(function (a) { if (a && l.indexOf(a) < 0) l.push(a); });
+    return l;
+  }
+  function adresDene(h, b, liste, i, sayac) {
+    sayac = sayac || 0;
+    var adres = liste[i];
+    return K.istek({ url: "https://" + adres + "/m/v1" + h.yol, method: h.yontem, headers: h.basliklar,
+      body: h.yontem === "GET" ? undefined : h.govde, pin: b.iz, zamanAsimi: liste.length > 1 ? 8 : 30 })
+      .then(function (r) {
+        if (adres !== b.son) { var g = bag(); if (g) { g.son = adres; localStorage.setItem(BAG, JSON.stringify(g)); } }
+        return r;
+      }, function (e) {
+        var kimlik = e && e.code === "kimlik";
+        // Bizim sunucuya ulaşıldıysa (TLS el sıkışması oldu, kimlik doğru) aynı imzalı isteği başka adrese tekrar gönderme
+        var ulasti = !kimlik && e && e.data && e.data.soruldu && e.data.iz === b.iz;
+        if (!ulasti && i + 1 < liste.length) return adresDene(h, b, liste, i + 1, sayac + (kimlik ? 1 : 0));
+        if (kimlik || sayac) throw hata("Sunucu kimliği beklenenden farklı. Güvenlik için bağlanılmadı.", "kimlik");
+        throw hata("Merkeze ulaşılamadı. İnternet bağlantısını ve merkez adresini kontrol edin.", "ag");
+      });
+  }
+  /* Merkezin bildirdiği ofis içi adresleri sakla (eşleşmeden sonra değişmiş olabilir) */
+  function icKaydet(l) {
+    if (!Array.isArray(l)) return;
+    var g = bag(); if (!g) return;
+    g.ic = l.filter(function (a) { return /^[0-9.]+:[0-9]+$/.test(a); }).slice(0, 4);
+    localStorage.setItem(BAG, JSON.stringify(g));
+  }
+  function adresTazele() { return api("GET", "/ben").then(function (j) { ben = j; icKaydet(j.ic_adresler); }).catch(function () {}); }
+
   function gonder(h) {
     var b = bag();
-    return K.istek({ url: "https://" + b.adres + "/m/v1" + h.yol, method: h.yontem, headers: h.basliklar,
-      body: h.yontem === "GET" ? undefined : h.govde, pin: b.iz, zamanAsimi: 30 })
-      .catch(function (e) {
-        if (e && e.code === "kimlik") throw hata("Sunucu kimliği beklenenden farklı. Güvenlik için bağlanılmadı.", "kimlik");
-        throw hata("Merkeze ulaşılamadı. İnternet bağlantısını ve merkez adresini kontrol edin.", "ag");
-      })
+    return adresDene(h, b, adresler(b), 0, 0)
       .then(function (r) {
         var j = {};
         try { j = r.govde ? JSON.parse(r.govde) : {}; } catch (x) { j = {}; }
@@ -90,7 +118,8 @@
         // Sunucunun beyan ettiği anahtar, bağlantıda gördüğümüz anahtarla aynı olmalı (araya giren yok)
         if (!r.iz || r.iz !== j.parmak_izi) throw hata("Sunucu kimliği doğrulanamadı. Güvenlik için eşleşme yapılmadı.", "kimlik");
         return K.gizliYaz({ ad: "gizli", deger: j.gizli }).then(function () {
-          localStorage.setItem(BAG, JSON.stringify({ adres: adres, cihaz: j.cihaz, iz: j.parmak_izi, bio: !!j.bio }));
+          localStorage.setItem(BAG, JSON.stringify({ adres: adres, cihaz: j.cihaz, iz: j.parmak_izi, bio: !!j.bio, son: adres,
+            ic: (j.ic_adresler || []).filter(function (a) { return /^[0-9.]+:[0-9]+$/.test(a); }).slice(0, 4) }));
           return { bio: !!j.bio };
         });
       });
@@ -167,7 +196,34 @@
   }
 
   var veri = {
-    ben: function () { return ben ? Promise.resolve(ben) : api("GET", "/ben").then(function (j) { ben = j; return j; }); },
+    /* Durum panosu ekleri: hepsi ayrı ayrı; biri gelmezse o bölüm gösterilmez */
+    panoEk: function () {
+      var bos = function () { return null; };
+      return Promise.all([
+        api("GET", "/api/destek/istemciler").catch(bos),
+        api("GET", "/api/sureler").catch(bos),
+        api("GET", "/api/olaylar?limit=12").catch(bos)
+      ]).then(function (r) {
+        var pc = null;
+        if (r[0] && r[0].firmalar) {
+          pc = [];
+          r[0].firmalar.forEach(function (f) {
+            (f.bilgisayarlar || []).forEach(function (b) {
+              pc.push({ id: b.id, ad: b.ad, musteri_ad: f.ad, sunucu: b.tur === "sunucu", canli: !!b.cevrimici, son: b.son,
+                        disk: b.disk, sorun: !!b.sorun, kullanici: b.kullanici });
+            });
+          });
+        }
+        var sure = r[1] && r[1].sureler ? r[1].sureler.filter(function (x) { return x.kalan != null && x.kalan <= 30; }).map(function (x) {
+          return { ad: x.ad || x.hedef || x.tur_ad, tur: x.tur_ad || x.tur, musteri_ad: x.musteri_ad || "", kalan: x.kalan };
+        }) : null;
+        var olay = r[2] && r[2].olaylar ? r[2].olaylar.map(function (o) {
+          return { ts: o.ts, seviye: o.seviye, mesaj: o.mesaj, musteri_ad: o.musteri_ad || "", musteri_id: o.musteri_id };
+        }) : null;
+        return { pc: pc, sureler: sure, olaylar: olay };
+      });
+    },
+    ben: function () { return ben ? Promise.resolve(ben) : api("GET", "/ben").then(function (j) { ben = j; icKaydet(j.ic_adresler); return j; }); },
     ozet: function () {
       return Promise.all([api("GET", "/api/genel"), veri.destek()]).then(function (r) {
         return { musteriler: r[0].musteriler.map(musteri), alarmlar: r[0].alarmlar || [], destek: r[1] };
@@ -300,6 +356,6 @@
     }
   };
 
-  window.NOC = { yerli: yerli, bagli: function () { return !!bag(); }, bag: bag, eslestir: eslestir, cikis: cikis,
+  window.NOC = { yerli: yerli, bagli: function () { return !!bag(); }, bag: bag, eslestir: eslestir, cikis: cikis, adresTazele: adresTazele,
     bildirimKur: bildirimKur, tercih: tercih, kilit: kilit, veri: veri };
 })();
