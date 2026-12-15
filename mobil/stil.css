@@ -356,3 +356,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #serit.hata{background:var(--kritik,#e11d48);color:#fff}
 body.kilitli #ekran,body.kilitli #sekmeler,body.kilitli #ust{filter:blur(18px);pointer-events:none}
 body.kilitli::after{content:"Kilitli · Face ID ile açın";position:fixed;inset:0;display:grid;place-items:center;font-weight:600;color:var(--yazi);z-index:50}
+
+/* ---------------------------------------------------------------- tek kutudan arama */
+.ara-buyuk{height:46px;border-radius:13px;font-size:16px;padding-left:40px;background-position:13px center;background-size:18px;margin-bottom:4px;border-color:var(--cizgi2)}
+.ara-buyuk:focus{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-z)}
+.cipler{display:flex;flex-wrap:wrap;gap:8px;margin:0 2px}
+.cip-dugme{height:34px;padding:0 14px;border-radius:17px;background:var(--kart);border:.5px solid var(--cizgi2);color:var(--metin);font-size:14px}
+.cip-dugme:active{background:var(--kart2)}

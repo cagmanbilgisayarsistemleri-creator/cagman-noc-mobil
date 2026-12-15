@@ -109,8 +109,10 @@
     P.removeAllListeners().then(function () {
       P.addListener("registration", function (t) { api("POST", "/push", { token: t.value, ortam: "production" }).catch(function () {}); });
       P.addListener("pushNotificationActionPerformed", function (e) {
-        var h = e && e.notification && e.notification.data && e.notification.data.hedef;
-        if (h && bildirimDinleyici) bildirimDinleyici(String(h));
+        var d = (e && e.notification && e.notification.data) || {};
+        var ek = d.ek;
+        if (typeof ek === "string") { try { ek = JSON.parse(ek); } catch (x) { ek = {}; } }
+        if (bildirimDinleyici) bildirimDinleyici(String(d.hedef || ""), { id: e.actionId, girdi: e.inputValue, ek: ek || {} });
       });
       return P.requestPermissions();
     }).then(function (izin) { if (izin && izin.receive === "granted") P.register(); }).catch(function () {});
@@ -173,6 +175,34 @@
     },
     alarmlar: function () { return api("GET", "/api/genel").then(function (j) { (j.musteriler || []).forEach(musteri); return j.alarmlar || []; }); },
     alarmOnayla: function (anahtarlar) { return api("POST", "/api/alarmlar/onayla", { anahtarlar: anahtarlar }); },
+    /* bildirim düğmeleri: bildirimdeki müşteri + cihaz için açık alarmları onayla */
+    alarmBulOnayla: function (ek) {
+      return api("GET", "/api/genel").then(function (j) {
+        var mid = ek.musteri_id || null;
+        var k = (j.alarmlar || []).filter(function (a) {
+          return !a.onay && (a.musteri_id || null) === mid && [a.cihaz_ad, a.cihaz, a.ad].indexOf(ek.cihaz) >= 0;
+        }).map(function (a) { return a.anahtar; });
+        return k.length ? api("POST", "/api/alarmlar/onayla", { anahtarlar: k }).then(function () { return k.length; }) : 0;
+      });
+    },
+    hepsiniOnayla: function () { return api("POST", "/api/alarmlar/onayla", { hepsi: true }).then(function (j) { return j.onaylanan || 0; }); },
+    hizmetBaslat: function (h) {
+      return toplu([["POST", "/api/istemci/" + h.iid + "/komut", { tur: "hizmet_islem", arg: { ad: h.ad, islem: "baslat" } }]],
+        (h.gor || h.ad) + " hizmetini başlatın");
+    },
+    /* tek kutudan arama: müşteri, cihaz (ad/IP/konum), bilgisayar (ad/IP/kullanıcı) */
+    ara: function (q) {
+      return api("GET", "/api/ara?q=" + encodeURIComponent(q)).then(function (j) {
+        return {
+          musteriler: j.musteriler || [],
+          cihazlar: (j.cihazlar || []).map(function (c) { return { id: c.id, ad: c.ad, ip: c.ip, tur: c.tur, durum: cihazDurum(c.durum), musteri_ad: c.musteri_ad }; }),
+          istemciler: (j.istemciler || []).map(function (i) {
+            return { id: i.id, ad: i.ad, ip: i.ip, tur: i.tur === "sunucu" ? "sunucu" : "pc", canli: !!i.cevrimici,
+              kullanici: String(i.kullanici || "").split("\\").pop(), musteri_ad: i.musteri_ad };
+          })
+        };
+      });
+    },
     destek: function () {
       return api("GET", "/api/destek?durum=acik").then(function (j) { onbellek.destek = (j.istekler || []).map(destekSatir); return onbellek.destek; });
     },

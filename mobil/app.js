@@ -73,6 +73,15 @@
     destekKapat: function (did) { D.destek.forEach(function (x) { if (x.id === did) x.durum = "kapali"; }); return Promise.resolve(); },
     musteriler: function () { return Promise.resolve(D.musteriler); },
     istemciler: function (mid) { return Promise.resolve(D.istemciler[mid] || []); },
+    ara: function (q) {
+      q = q.toLocaleLowerCase("tr");
+      var uy = function (x) { return [x.ad, x.ip, x.kullanici].some(function (v) { return v && String(v).toLocaleLowerCase("tr").indexOf(q) >= 0; }); };
+      var ad = {}; D.musteriler.forEach(function (m) { ad[m.id] = m.ad; });
+      var c = [], p = [];
+      Object.keys(D.cihazlar).forEach(function (k) { D.cihazlar[k].forEach(function (x) { if (uy(x)) c.push(Object.assign({ musteri_ad: ad[k] }, x)); }); });
+      Object.keys(D.istemciler).forEach(function (k) { D.istemciler[k].forEach(function (x) { if (uy(x)) p.push(Object.assign({ musteri_ad: ad[k] }, x)); }); });
+      return Promise.resolve({ musteriler: D.musteriler.filter(uy), cihazlar: c, istemciler: p });
+    },
     istemci: function (iid) { return Promise.resolve(D.istemci[iid] || D.istemci[102]); },
     cihazlar: function (mid) { return Promise.resolve(D.cihazlar[mid] || []); },
     cihaz: function (cid) { var c = null; Object.keys(D.cihazlar).forEach(function (k) { D.cihazlar[k].forEach(function (x) { if (x.id === cid) c = x; }); }); return Promise.resolve(c); },
@@ -108,11 +117,13 @@
     $("#ust").classList.remove("gizli");
     $("#ekran").classList.remove("eslesme-ekrani");
     $("#ayarAc").classList.toggle("gizli", yigin.length > 1);
+    $("#araAc").classList.toggle("gizli", yigin.length > 1);
     window.scrollTo(0, 0);
     EKRAN[u.ad](u.arg);
   }
   $("#geri").addEventListener("click", geri);
   $("#ayarAc").addEventListener("click", function () { git("ayarlar", null, true); });
+  $("#araAc").addEventListener("click", function () { git("ara", null, true); });
   $$("#sekmeler button").forEach(function (b) {
     b.addEventListener("click", function () {
       sekme = b.dataset.s;
@@ -463,6 +474,60 @@
     });
   };
 
+  /* ---------------------------------------------------------------- tek kutudan arama */
+  var araMetni = "";
+  function sonAramalar() { try { return JSON.parse(localStorage.getItem("noc.son_ara") || "[]"); } catch (e) { return []; } }
+  function aramaKaydet(q) {
+    var l = sonAramalar().filter(function (x) { return x.toLocaleLowerCase("tr") !== q.toLocaleLowerCase("tr"); });
+    l.unshift(q); localStorage.setItem("noc.son_ara", JSON.stringify(l.slice(0, 6)));
+  }
+  function araSatiri(tur, x) {
+    var s2, simge, alt, veri;
+    if (tur === "m") { s2 = "bilgi"; simge = IK.musteri; alt = "Müşteri"; veri = 'data-musteri="' + x.id + '"'; }
+    else if (tur === "c") {
+      s2 = x.durum === "down" ? "kritik" : "ok"; simge = IK[CIHAZ_SIMGE[x.tur]] || IK.sunucu;
+      alt = [x.musteri_ad, x.ip, x.durum === "down" ? "erişilemiyor" : ""].filter(Boolean).join(" · "); veri = 'data-cihaz="' + x.id + '"';
+    } else {
+      s2 = x.canli ? "ok" : "kritik"; simge = x.tur === "sunucu" ? IK.sunucu : IK.pc;
+      alt = [x.musteri_ad, x.kullanici || x.ip, x.canli ? "" : "rapor yok"].filter(Boolean).join(" · "); veri = 'data-pc="' + x.id + '"';
+    }
+    return '<button class="satir" ' + veri + '><span class="simge s-' + s2 + '">' + simge + "</span>" +
+      '<div class="govde"><div class="bas">' + esc(x.ad) + '</div><div class="alt">' + esc(alt) + "</div></div>" +
+      IK.ok.replace("<svg", '<svg class="ok-sag"') + "</button>";
+  }
+  EKRAN.ara = function () {
+    baslik("Ara", "Müşteri, cihaz, IP, bilgisayar, kullanıcı");
+    $("#ekran").innerHTML = '<input class="ara ara-buyuk" type="search" id="gAra" placeholder="Ad, IP ya da kullanıcı" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
+      '<div id="gSonuc"></div>';
+    var kutu = $("#gAra"), zaman = null, sira = 0;
+    function bos() {
+      var son = sonAramalar();
+      $("#gSonuc").innerHTML = son.length
+        ? '<div class="bolum">Son aramalar</div><div class="cipler">' + son.map(function (q) { return '<button class="cip-dugme" data-sonara="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div>"
+        : '<div class="kart bos">Müşteri adı, cihaz adı, IP adresi, bilgisayar adı ya da oturum açan kullanıcıyı yazın.</div>';
+      $$("[data-sonara]").forEach(function (b) { b.addEventListener("click", function () { kutu.value = b.dataset.sonara; calis(); }); });
+    }
+    function calis() {
+      var q = kutu.value.trim(); araMetni = kutu.value;
+      if (q.length < 2) { bos(); return; }
+      var no = ++sira;
+      $("#gSonuc").innerHTML = '<div class="kart bos">Aranıyor…</div>';
+      Veri.ara(q).then(function (r) {
+        if (no !== sira || !document.body.contains(kutu)) return;
+        var h = "", say = r.musteriler.length + r.cihazlar.length + r.istemciler.length;
+        if (r.musteriler.length) h += '<div class="bolum">Müşteriler</div><div class="kart liste">' + r.musteriler.map(function (x) { return araSatiri("m", x); }).join("") + "</div>";
+        if (r.cihazlar.length) h += '<div class="bolum">Cihazlar</div><div class="kart liste">' + r.cihazlar.map(function (x) { return araSatiri("c", x); }).join("") + "</div>";
+        if (r.istemciler.length) h += '<div class="bolum">Bilgisayarlar</div><div class="kart liste">' + r.istemciler.map(function (x) { return araSatiri("p", x); }).join("") + "</div>";
+        $("#gSonuc").innerHTML = say ? h : '<div class="kart bos">“' + esc(q) + '” için sonuç yok</div>';
+        if (say) aramaKaydet(q);
+      }, function (e) { if (no === sira) { $("#gSonuc").innerHTML = ""; hataGoster(e); } });
+    }
+    kutu.addEventListener("input", function () { clearTimeout(zaman); zaman = setTimeout(calis, 280); });
+    kutu.addEventListener("keydown", function (e) { if (e.key === "Enter") { clearTimeout(zaman); kutu.blur(); calis(); } });
+    kutu.value = araMetni;
+    if (araMetni.trim().length >= 2) calis(); else { bos(); setTimeout(function () { kutu.focus(); }, 80); }
+  };
+
   var CIHAZ_SIMGE = { "switch": "sw", firewall: "kalkan", ap: "wifi", kamera: "kamera", yazici: "yazici", sunucu: "sunucu" };
   var CIHAZ_TUR = { "switch": "Switch", firewall: "Güvenlik duvarı", ap: "Kablosuz erişim", kamera: "Kamera", yazici: "Yazıcı", sunucu: "Sunucu" };
   function cihazSatiri(c) {
@@ -683,11 +748,28 @@
     $("#serit").classList.add("hata"); setTimeout(function () { $("#serit").classList.remove("hata"); }, 3400);
   }
   /* bildirime dokununca ilgili ekran */
-  function hedefAc(h) {
+  function hedefAc(h, ey) {
+    ey = ey || {};
+    var ek = ey.ek || {};
+    if (ey.id === "hizmet" && ek.hizmet) h = "pc/" + ek.hizmet.iid;
     var a = String(h || "").split("/");
     if (a[0] === "sohbet") { sekme = "destek"; sekmeSec("destek"); git("destek"); git("sohbet", +a[1], true); }
     else if (a[0] === "pc") { sekme = "musteri"; sekmeSec("musteri"); git("musteri"); git("pc", +a[1], true); }
     else { sekme = "alarm"; sekmeSec("alarm"); git("alarm"); }
+    bildirimEylemi(ey, ek);
+  }
+  /* bildirimi basılı tutunca seçilen düğme: işlem yine imzalı istekle (hizmette Face ID ile) yapılır */
+  function bildirimEylemi(ey, ek) {
+    var bitti = function (m) { serit(m); rozetler(); ciz(); };
+    if (ey.id === "onayla") {
+      Veri.alarmBulOnayla(ek).then(function (n) { bitti(n ? (n > 1 ? n + " alarm onaylandı" : "Alarm onaylandı") : "Alarm zaten onaylanmış ya da kapanmış"); }, hataGoster);
+    } else if (ey.id === "hepsini_onayla") {
+      Veri.hepsiniOnayla().then(function () { bitti("Tüm alarmlar onaylandı"); }, hataGoster);
+    } else if (ey.id === "hizmet" && ek.hizmet) {
+      Veri.hizmetBaslat(ek.hizmet).then(function () { serit((ek.hizmet.gor || ek.hizmet.ad) + " başlatılıyor · sonuç bildirim olarak gelecek"); }, hataGoster);
+    } else if (ey.id === "yanitla" && ek.did && String(ey.girdi || "").trim()) {
+      Veri.mesajGonder(ek.did, String(ey.girdi).trim()).then(function () { bitti("Yanıt gönderildi"); }, hataGoster);
+    }
   }
   var kilitZaman = 0;
   function kilitAc() {

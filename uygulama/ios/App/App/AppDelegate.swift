@@ -3,6 +3,7 @@ import Capacitor
 import CryptoKit
 import Security
 import LocalAuthentication
+import UserNotifications
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -10,7 +11,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        bildirimDugmeleri()
         return true
+    }
+
+    /* Bildirimi basılı tutunca çıkan düğmeler. Hepsi uygulamayı açar; işlem uygulamada imzalı istekle
+       (hizmet başlatmada Face ID ile) yapılır. Kilitli telefonda önce telefon kilidi açılmalı. */
+    private func bildirimDugmeleri() {
+        let ac: UNNotificationActionOptions = [.foreground, .authenticationRequired]
+        let onayla = UNNotificationAction(identifier: "onayla", title: "Onayla", options: ac)
+        let hizmet = UNNotificationAction(identifier: "hizmet", title: "Hizmeti başlat", options: ac)
+        let hepsi = UNNotificationAction(identifier: "hepsini_onayla", title: "Tümünü onayla", options: ac)
+        let yanitla = UNTextInputNotificationAction(identifier: "yanitla", title: "Yanıtla", options: ac,
+                                                    textInputButtonTitle: "Gönder", textInputPlaceholder: "Müşteriye yanıt")
+        let kapat = UNNotificationAction(identifier: "ac", title: "Aç", options: [.foreground])
+        UNUserNotificationCenter.current().setNotificationCategories([
+            UNNotificationCategory(identifier: "ALARM", actions: [onayla, kapat], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: "ALARM_HIZMET", actions: [hizmet, onayla], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: "ALARM_TOPLU", actions: [hepsi, kapat], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: "DESTEK", actions: [yanitla, kapat], intentIdentifiers: [], options: [])
+        ])
     }
 
     // Bildirim jetonu → Capacitor PushNotifications eklentisi
