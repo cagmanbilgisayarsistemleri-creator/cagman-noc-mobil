@@ -442,3 +442,99 @@ button.kutu:active,button.genel:active,.dikkat2:active{filter:brightness(1.15)}
 .ag-detay .port-liste b{font-variant-numeric:tabular-nums}
 .ag-not{font-size:12px;color:var(--silik);text-align:center;margin:16px 8px 4px;line-height:1.5}
 .s-soluk{background:var(--kart2);color:var(--soluk)}
+
+/* ================================================================ Durum panosu v3 (2026-12-16) */
+.p-konsol{position:relative;border-radius:20px;padding:16px 16px 14px;background:
+  radial-gradient(120% 90% at 0% 0%,var(--p-isik) 0%,transparent 55%),var(--kart);border:.5px solid var(--cizgi2);overflow:hidden}
+.p-konsol{--p-isik:rgba(52,211,153,.10)}
+.p-konsol.p-uyari{--p-isik:rgba(251,191,36,.11)}
+.p-konsol.p-kritik{--p-isik:rgba(251,84,112,.14);border-color:rgba(251,84,112,.32)}
+.p-ust{display:flex;align-items:center;gap:16px}
+.p-halka-kap{position:relative;width:104px;height:104px;flex:none}
+.p-halka{width:104px;height:104px;display:block}
+.p-halka circle{fill:none;stroke-width:9;stroke-linecap:butt}
+.p-halka .iz{stroke:var(--kart2)}
+.p-halka-ic{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.p-halka-ic b{font-size:27px;font-weight:700;letter-spacing:-1px;line-height:1}
+.p-halka-ic b em{font-style:normal;font-size:14px;font-weight:600;color:var(--soluk);margin-left:1px}
+.p-halka-ic small{font-size:10.5px;color:var(--soluk);margin-top:3px;text-transform:uppercase;letter-spacing:.6px}
+.p-ozet{flex:1;min-width:0}
+.p-canli{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;letter-spacing:.8px;color:var(--soluk);
+  font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.p-canli i{width:6px;height:6px;border-radius:50%;background:var(--yesil);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:p-nabiz 2s infinite}
+@keyframes p-nabiz{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+@media (prefers-reduced-motion:reduce){.p-canli i{animation:none}}
+.p-ozet h2{margin:6px 0 0;font-size:19px;line-height:1.2;letter-spacing:-.35px;font-weight:700;text-wrap:balance}
+.p-detay{margin:7px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;font-weight:600}
+.p-detay span{display:inline-flex;align-items:center;gap:5px}
+.p-detay span::before{content:"";width:7px;height:7px;border-radius:2px;background:currentColor}
+.d-k{color:var(--kirmizi)} .d-u{color:var(--sari)} .d-ok{color:var(--yesil)}
+.p-alt{margin:5px 0 0;font-size:12px;color:var(--silik)}
+.p-harita-bas{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;font-size:11px;font-weight:600;color:var(--silik);
+  text-transform:uppercase;letter-spacing:.7px}
+.p-harita-bas button{font-size:12.5px;color:var(--cyan);text-transform:none;letter-spacing:0;font-weight:500}
+.p-harita{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.p-hucre{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:10.5px;font-weight:700;letter-spacing:.2px;
+  border:.5px solid transparent;transition:transform .12s}
+.p-hucre:active{transform:scale(.92)}
+.h-ok{background:rgba(52,211,153,.12);color:var(--yesil);border-color:rgba(52,211,153,.22)}
+.h-u{background:rgba(251,191,36,.18);color:var(--sari);border-color:rgba(251,191,36,.4)}
+.h-k{background:var(--kirmizi);color:#fff;box-shadow:0 0 0 2px rgba(251,84,112,.25)}
+.h-yok{background:var(--kart2);color:var(--silik)}
+.h-daha{background:var(--kart2);color:var(--soluk);font-size:10px}
+
+.p-serit{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px;background:var(--kart);border:.5px solid var(--cizgi);border-radius:16px;overflow:hidden}
+.p-sayac{position:relative;padding:12px 6px 11px;text-align:center;display:block;width:100%}
+.p-sayac+.p-sayac::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:.5px;background:var(--cizgi2)}
+.p-sayac b{display:block;font-size:24px;font-weight:700;letter-spacing:-.6px;line-height:1.05;color:var(--silik)}
+.p-sayac b em{font-style:normal;font-size:13px;color:var(--silik);font-weight:600}
+.p-sayac span{display:block;font-size:11px;color:var(--soluk);margin-top:4px;white-space:nowrap}
+.p-sayac.s-k b{color:var(--kirmizi)} .p-sayac.s-u b{color:var(--sari)} .p-sayac.s-b b{color:var(--cyan)}
+.p-sayac.s-k::after,.p-sayac.s-u::after,.p-sayac.s-b::after{content:"";position:absolute;left:28%;right:28%;top:0;height:2px;border-radius:0 0 2px 2px;background:currentColor}
+.p-sayac.s-k::after{background:var(--kirmizi)} .p-sayac.s-u::after{background:var(--sari)} .p-sayac.s-b::after{background:var(--cyan)}
+.p-sayac.p-pc b{color:var(--metin)}
+
+.p-bolum{margin:24px 4px 9px;display:flex;align-items:baseline;justify-content:space-between;font-size:12px;font-weight:600;color:var(--soluk);
+  text-transform:uppercase;letter-spacing:.7px}
+.p-bolum em{font-style:normal;margin-left:6px;padding:1px 7px;border-radius:9px;background:var(--kart2);color:var(--metin);font-size:11px;letter-spacing:0}
+.p-bolum button{font-size:13px;color:var(--cyan);text-transform:none;letter-spacing:0;font-weight:500}
+.p-liste{border-radius:16px}
+.p-ray-k{border-left:3px solid var(--kirmizi)} .p-ray-b{border-left:3px solid var(--cyan)}
+.p-musteri{padding:12px 12px 12px 14px}
+.p-cubuk{width:4px;align-self:stretch;border-radius:2px;flex:none;margin:2px 0}
+.p-cubuk.c-k{background:var(--kirmizi)} .p-cubuk.c-u{background:var(--sari)}
+.p-sag{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.p-sag b{font-size:12px;font-weight:700}
+.p-sag small{font-size:11.5px;color:var(--silik)}
+b.c-k,.p-gun.c-k{color:var(--kirmizi)} b.c-u,.p-gun.c-u{color:var(--sari)}
+.p-sakin{margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 16px;border-radius:16px;border:.5px dashed var(--cizgi2);text-align:center}
+.p-sakin svg{width:28px;height:28px;color:var(--yesil);stroke-width:2.2;margin-bottom:4px}
+.p-sakin b{font-size:15px} .p-sakin small{font-size:12.5px;color:var(--soluk)}
+
+.p-altyapi{padding:14px 14px 4px}
+.p-olcu{margin-bottom:12px}
+.p-olcu-ust{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--soluk);margin-bottom:6px}
+.p-olcu-ust b{font-size:14px;color:var(--metin);font-variant-numeric:tabular-nums}
+.p-olcu-iz{height:6px;border-radius:3px;background:var(--kart2);overflow:hidden}
+.p-olcu-iz.ince{height:3px;margin-top:8px}
+.p-olcu-iz i{display:block;height:100%;border-radius:3px}
+.o-ok{background:var(--yesil)} .o-k{background:var(--kirmizi)} .o-u{background:var(--sari)}
+.p-altyapi-liste{margin:2px -14px 0;border-top:.5px solid var(--cizgi)}
+.p-sure .govde{padding-right:4px}
+.p-gun{flex:none;width:46px;text-align:center}
+.p-gun b{display:block;font-size:22px;font-weight:700;letter-spacing:-.5px;line-height:1}
+.p-gun small{display:block;font-size:10.5px;color:var(--soluk);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+
+.p-akis{padding:6px 0}
+.p-olay{position:relative;display:flex;gap:10px;padding:9px 14px 9px 12px;align-items:flex-start}
+.p-olay time{flex:none;width:40px;font-size:12px;color:var(--silik);font-family:ui-monospace,"SF Mono",Menlo,monospace;padding-top:2px;text-align:right}
+.p-isaret{position:relative;flex:none;width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--silik)}
+.p-isaret.c-k{background:var(--kirmizi)} .p-isaret.c-u{background:var(--sari)} .p-isaret.c-ok{background:var(--yesil)}
+.p-olay+.p-olay::before{content:"";position:absolute;left:66px;top:-9px;height:21px;width:1px;background:var(--cizgi2)}
+.p-olay .bas{font-size:14px;font-weight:500;white-space:normal;line-height:1.3}
+.p-olay .alt{font-size:12px;margin-top:2px}
+
+:root[data-tema="acik"] .p-konsol{box-shadow:0 1px 3px rgba(20,35,60,.06)}
+:root[data-tema="acik"] .h-ok{background:rgba(16,160,110,.1);color:#0b8a5e;border-color:rgba(16,160,110,.25)}
+:root[data-tema="acik"] .h-u{background:rgba(217,140,0,.14);color:#a86400;border-color:rgba(217,140,0,.35)}
+:root[data-tema="acik"] .d-u,:root[data-tema="acik"] b.c-u,:root[data-tema="acik"] .p-gun.c-u,:root[data-tema="acik"] .p-sayac.s-u b{color:#b26b00}
