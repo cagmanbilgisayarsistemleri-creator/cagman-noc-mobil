@@ -40,7 +40,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 
 /* alt sekmeler */
 .sekmeler{position:fixed;left:0;right:0;bottom:0;z-index:20;height:calc(var(--sekme) + var(--alt-bosluk));padding-bottom:var(--alt-bosluk);
-  display:grid;grid-template-columns:repeat(4,1fr);background:var(--sekme-zemin);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  display:grid;grid-template-columns:repeat(5,1fr);background:var(--sekme-zemin);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-top:.5px solid var(--cizgi)}
 .sekmeler button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:500;color:var(--silik)}
 .sekmeler button svg{width:24px;height:24px;stroke-width:1.9}
@@ -406,3 +406,39 @@ button.kutu:active,button.genel:active,.dikkat2:active{filter:brightness(1.15)}
 #cekYenile svg{width:18px;height:18px}
 #cekYenile.donuyor{opacity:1;transform:translate(-50%,12px);animation:don .7s linear}
 @keyframes don{to{transform:translate(-50%,12px) rotate(360deg)}}
+
+/* ağ tarama (2026-12-16) */
+.ag-kart{padding:16px}
+.ag-ust{display:flex;align-items:center;gap:12px}
+.ag-ust .simge{width:44px;height:44px;border-radius:14px}
+.ag-ust .simge svg{width:24px;height:24px}
+.ag-ust h2{margin:0;font-size:17px;font-weight:700}
+.ag-ust p{margin:2px 0 0;font-size:13px;color:var(--soluk)}
+.ag-bilgi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.ag-bilgi div{background:var(--kart2);border-radius:11px;padding:9px 10px;min-width:0}
+.ag-bilgi small{display:block;font-size:11px;color:var(--silik);text-transform:uppercase;letter-spacing:.4px}
+.ag-bilgi b{display:block;font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ag-ilerleme{height:6px;border-radius:3px;background:var(--kart2);overflow:hidden;margin:4px 0 8px}
+.ag-ilerleme i{display:block;height:100%;width:0;background:var(--cyan);border-radius:3px;transition:width .3s}
+.ag-asama{font-size:13px;color:var(--soluk);text-align:center;min-height:18px}
+.ag-ozet{display:flex;align-items:center;justify-content:space-between;margin:18px 4px 8px;font-size:13px;color:var(--soluk)}
+.ag-ozet b{color:var(--metin)}
+.ag-ozet button{color:var(--cyan);font-size:13px;font-weight:500}
+.ag-suzgec{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px;scrollbar-width:none}
+.ag-suzgec::-webkit-scrollbar{display:none}
+.ag-suzgec button{flex:none;height:32px;padding:0 12px;border-radius:16px;background:var(--kart);border:.5px solid var(--cizgi2);font-size:13px;color:var(--soluk)}
+.ag-suzgec button.on{background:var(--cyan-z);border-color:rgba(34,211,238,.5);color:var(--cyan)}
+.ag-suzgec em{font-style:normal;margin-left:5px;opacity:.7}
+.ag-satir .bas{display:flex;align-items:center;gap:6px}
+.ag-satir .bas .ip{font-variant-numeric:tabular-nums}
+.ag-satir .portlar{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.port-cip{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:var(--kart2);color:var(--soluk);border:.5px solid var(--cizgi)}
+.port-cip.web{color:var(--cyan);border-color:rgba(34,211,238,.35)}
+.ag-etiket{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--mor-z);color:var(--mor);text-transform:uppercase;letter-spacing:.3px;flex:none}
+.ag-detay dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:6px 0 14px;font-size:14px;text-align:left}
+.ag-detay dt{color:var(--soluk)} .ag-detay dd{margin:0;word-break:break-all;font-variant-numeric:tabular-nums}
+.ag-detay .port-liste{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;text-align:left}
+.ag-detay .port-liste div{display:flex;justify-content:space-between;background:var(--kart2);border-radius:9px;padding:8px 11px;font-size:13.5px}
+.ag-detay .port-liste b{font-variant-numeric:tabular-nums}
+.ag-not{font-size:12px;color:var(--silik);text-align:center;margin:16px 8px 4px;line-height:1.5}
+.s-soluk{background:var(--kart2);color:var(--soluk)}

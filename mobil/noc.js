@@ -148,6 +148,18 @@
   }
   function tercih(t) { return api("POST", "/tercih", t); }
 
+  /* Bulunulan Wi-Fi ağını tarama (telefonda yapılır, NOC'a gitmez) */
+  function agBilgi() {
+    return K.agBilgi().catch(function (e) { throw hata((e && e.message) || "Wi-Fi bilgisi alınamadı", (e && e.code) || "wifi"); });
+  }
+  function agTara(ilerle) {
+    var dinleyici = null;
+    var birak = function () { if (dinleyici && dinleyici.remove) dinleyici.remove(); };
+    return Promise.resolve(K.addListener("agTarama", function (e) { if (ilerle) ilerle(e.yuzde, e.asama); }))
+      .then(function (h) { dinleyici = h; return K.agTara(); })
+      .then(function (r) { birak(); return r; }, function (e) { birak(); throw hata((e && e.message) || "Tarama yapılamadı", (e && e.code) || "tarama"); });
+  }
+
   function kilit() {
     return K.bioDogrula({ neden: "BROSTECH NOC'u açın" }).then(function (r) { return !!r.tamam; }, function () { return false; });
   }
@@ -356,6 +368,6 @@
     }
   };
 
-  window.NOC = { yerli: yerli, bagli: function () { return !!bag(); }, bag: bag, eslestir: eslestir, cikis: cikis, adresTazele: adresTazele,
+  window.NOC = { yerli: yerli, bagli: function () { return !!bag(); }, bag: bag, eslestir: eslestir, cikis: cikis, adresTazele: adresTazele, agBilgi: agBilgi, agTara: agTara,
     bildirimKur: bildirimKur, tercih: tercih, kilit: kilit, veri: veri };
 })();

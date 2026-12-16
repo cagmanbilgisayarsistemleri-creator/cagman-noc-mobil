@@ -27,6 +27,13 @@
     pc: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
     oynat: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
     saat: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    wifi: '<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0"/><path d="M5.5 12.5a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/></svg>',
+    yazici: '<svg viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>',
+    kamera: '<svg viewBox="0 0 24 24"><path d="M3 7h12v10H3z"/><path d="M15 10l6-3v10l-6-3"/></svg>',
+    ag: '<svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M12 14V8M8 8h8M12 8V4"/></svg>',
+    apple: '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+    kopya: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+    disari: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
     yenile: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
     guc: '<svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>',
     iptal: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
@@ -57,6 +64,26 @@
   var D = window.DEMO;
   var Veri = NOC.yerli ? NOC.veri : {
     ozet: function () { return Promise.resolve({ musteriler: D.musteriler, alarmlar: D.alarmlar, destek: D.destek }); },
+    agBilgi: function () { return Promise.resolve({ ip: "192.168.1.57", maske: "255.255.255.0", ag: "192.168.1.0/24", adet: 253 }); },
+    agTara: function (ilerle) {
+      var asamalar = [[8, "ping"], [30, "yoklama"], [60, "yoklama"], [80, "portlar"], [92, "adlar"], [100, "bitti"]];
+      return asamalar.reduce(function (p, a) { return p.then(function () { return new Promise(function (r) { setTimeout(function () { ilerle(a[0], a[1]); r(); }, 260); }); }); }, Promise.resolve())
+        .then(function () {
+          return { ip: "192.168.1.57", maske: "255.255.255.0", ag: "192.168.1.0/24", sure: 14820, cihazlar: [
+            { ip: "192.168.1.1", ping: true, portlar: [53, 80, 443], dns: "modem.home" },
+            { ip: "192.168.1.2", ping: true, portlar: [22, 80, 443], dns: "sw-cekirdek" },
+            { ip: "192.168.1.10", ping: true, portlar: [53, 88, 135, 139, 445, 3389].filter(function (x) { return x !== 88 && x !== 135; }), dns: "DC01.ornek.local" },
+            { ip: "192.168.1.11", ping: true, portlar: [139, 445, 1433, 3389], dns: "SQLSERVER.ornek.local" },
+            { ip: "192.168.1.25", ping: false, portlar: [80, 443, 515, 631, 9100], bonjour: "HP LaserJet Pro M404", hizmet: "_ipp._tcp." },
+            { ip: "192.168.1.31", ping: true, portlar: [80, 554, 8000], dns: "" },
+            { ip: "192.168.1.32", ping: true, portlar: [80, 554, 37777] },
+            { ip: "192.168.1.40", ping: true, portlar: [80, 443, 5000, 5001], bonjour: "DS920 Yedek", hizmet: "_smb._tcp." },
+            { ip: "192.168.1.62", ping: true, portlar: [139, 445, 3389], dns: "MUHASEBE-02.ornek.local" },
+            { ip: "192.168.1.63", ping: true, portlar: [139, 445], dns: "ERKAP-PC.ornek.local" },
+            { ip: "192.168.1.88", ping: true, portlar: [], bonjour: "Toplantı Odası TV", hizmet: "_airplay._tcp." },
+            { ip: "192.168.1.120", ping: true, portlar: [] }] };
+        });
+    },
     panoEk: function () {
       var pc = [], ad = {};
       D.musteriler.forEach(function (m) { ad[m.id] = m.ad; });
@@ -363,6 +390,172 @@
       rozetler();
     });
   };
+
+  /* ================================================================ AĞ TARAMA (bulunulan Wi-Fi ağı) */
+  var PORT_AD = { 21: "FTP", 22: "SSH", 23: "Telnet", 53: "DNS", 80: "Web (HTTP)", 139: "NetBIOS", 443: "Web (HTTPS)", 445: "Dosya paylaşımı (SMB)",
+    515: "Yazıcı (LPD)", 554: "Kamera yayını (RTSP)", 631: "Yazıcı (IPP)", 1433: "SQL Server", 3306: "MySQL", 3389: "Uzak masaüstü (RDP)",
+    5000: "NAS / Web", 5001: "NAS / Web (HTTPS)", 5900: "VNC", 8000: "Kamera / Web", 8080: "Web (8080)", 8291: "MikroTik Winbox",
+    8443: "Web (8443)", 9100: "Yazıcı (RAW)", 34567: "DVR / NVR", 37777: "Dahua NVR / kamera" };
+  var AG_TUR = { yazici: ["Yazıcı", "yazici"], kamera: ["Kamera / NVR", "kamera"], pc: ["Bilgisayar / sunucu", "pc"], ag: ["Ağ cihazı", "ag"],
+    nas: ["NAS / depolama", "sunucu"], apple: ["Telefon / TV", "apple"], web: ["Web arayüzlü", "disari"], diger: ["Diğer", "wifi"] };
+  function agTur(c, bilgi) {
+    var p = c.portlar || [], h = c.hizmet || "", var_ = function (x) { return p.indexOf(x) >= 0; };
+    if (/ipp|printer|pdl|scanner/.test(h) || var_(9100) || var_(515) || var_(631)) return "yazici";
+    if (var_(554) || var_(37777) || var_(34567)) return "kamera";
+    if (var_(5000) || var_(5001) || /afpovertcp/.test(h)) return "nas";
+    if (var_(3389) || var_(445) || var_(139) || var_(1433) || /workstation|smb/.test(h)) return "pc";
+    if (var_(8291) || var_(53) || var_(23) || (var_(22) && (var_(80) || var_(443)))) return "ag";
+    if (/airplay|raop|companion|googlecast|hap/.test(h)) return "apple";
+    if (var_(80) || var_(443) || var_(8080) || var_(8443) || var_(8000)) return "web";
+    return "diger";
+  }
+  function agGecit(c, bilgi) {
+    var son = +String(c.ip).split(".")[3];
+    return (son === 1 || son === 254) && ((c.portlar || []).indexOf(53) >= 0 || (c.portlar || []).indexOf(80) >= 0 || (c.portlar || []).indexOf(443) >= 0);
+  }
+  function agAd(c) { return c.bonjour || (c.dns ? String(c.dns).replace(/\.(local|home|lan)$/i, "") : ""); }
+  function ipSayi(ip) { return String(ip).split(".").reduce(function (t, x) { return t * 256 + (+x); }, 0); }
+  function webAdresi(c) {
+    var p = c.portlar || [];
+    if (p.indexOf(443) >= 0) return "https://" + c.ip;
+    if (p.indexOf(80) >= 0) return "http://" + c.ip;
+    if (p.indexOf(8443) >= 0) return "https://" + c.ip + ":8443";
+    if (p.indexOf(8080) >= 0) return "http://" + c.ip + ":8080";
+    if (p.indexOf(5001) >= 0) return "https://" + c.ip + ":5001";
+    if (p.indexOf(5000) >= 0) return "http://" + c.ip + ":5000";
+    if (p.indexOf(8000) >= 0) return "http://" + c.ip + ":8000";
+    return "";
+  }
+  var AG = { sonuc: null, suz: "hepsi", ara: "", calisiyor: false };
+  try { AG.sonuc = JSON.parse(localStorage.getItem("noc.ag_son") || "null"); } catch (e) { AG.sonuc = null; }
+
+  EKRAN.agtara = function () {
+    var no = cizNo;
+    baslik("Ağ tarama", "Bulunduğunuz Wi-Fi ağı");
+    var agBilgi = DEMO_MOD ? Veri.agBilgi() : NOC.agBilgi();
+    agBilgi.then(function (b) { if (guncel(no)) agCiz(b, null); }, function (e) { if (guncel(no)) agCiz(null, e); });
+  };
+
+  function agCiz(b, hata) {
+    var s = AG.sonuc, ayni = s && b && s.ag === b.ag;
+    var h = '<div class="kart ag-kart"><div class="ag-ust"><span class="simge s-bilgi">' + IK.wifi + "</span><div><h2>" +
+      (b ? "Wi-Fi ağı " + esc(b.ag) : "Wi-Fi bağlantısı yok") + "</h2><p>" +
+      (b ? "Bu telefon " + esc(b.ip) + " · " + b.adet + " adres taranır" : esc((hata && hata.message) || "Telefonu taramak istediğiniz ağın Wi-Fi'ına bağlayın")) + "</p></div></div>";
+    if (b) h += '<div class="ag-bilgi"><div><small>Telefon</small><b>' + esc(b.ip) + '</b></div><div><small>Maske</small><b>/' + esc(String(b.ag).split("/")[1] || "") + " · " + esc(String(b.maske).split(".").pop()) +
+      '</b></div><div><small>Son tarama</small><b>' + (ayni ? once(Math.floor(s.zaman / 1000)) : "—") + "</b></div></div>";
+    h += '<div id="agIlerle" class="' + (AG.calisiyor ? "" : "gizli") + '"><div class="ag-ilerleme"><i id="agCubuk"></i></div><div class="ag-asama" id="agAsama">Başlıyor…</div></div>' +
+      '<button class="d-ana" id="agBasla" style="width:100%"' + (b && !AG.calisiyor ? "" : " disabled") + ">" + IK.wifi +
+      (AG.calisiyor ? "Taranıyor…" : ayni ? "Yeniden tara" : "Taramayı başlat") + "</button></div>";
+    h += '<div id="agSonuc"></div>';
+    $("#ekran").innerHTML = h;
+    var d = $("#agBasla");
+    if (d) d.addEventListener("click", function () { agBaslat(b); });
+    if (s) agListe(ayni ? "" : "Önceki tarama: " + esc(s.ag) + " · " + once(Math.floor(s.zaman / 1000)));
+  }
+
+  var AG_ASAMA = { ping: "Ping gönderiliyor…", yoklama: "Cihazlar yoklanıyor…", portlar: "Açık portlara bakılıyor…", adlar: "Cihaz adları alınıyor…", bitti: "Tamamlandı" };
+  function agBaslat(b) {
+    if (AG.calisiyor) return;
+    AG.calisiyor = true;
+    var no = cizNo;
+    $("#agIlerle").classList.remove("gizli");
+    var d = $("#agBasla"); d.disabled = true; d.innerHTML = IK.wifi + "Taranıyor…";
+    var ilerle = function (y, a) {
+      var c = $("#agCubuk"), t = $("#agAsama");
+      if (c) c.style.width = Math.min(100, y) + "%";
+      if (t) t.textContent = (AG_ASAMA[a] || "Taranıyor…") + " %" + Math.min(100, y);
+    };
+    var is = DEMO_MOD ? Veri.agTara(ilerle) : NOC.agTara(ilerle);
+    is.then(function (r) {
+      r.zaman = Date.now();
+      AG.sonuc = r; AG.suz = "hepsi"; AG.ara = "";
+      try { localStorage.setItem("noc.ag_son", JSON.stringify(r)); } catch (e) { /* yer yoksa yalnız bellekte */ }
+      AG.calisiyor = false;
+      serit(r.cihazlar.length + " cihaz bulundu · " + Math.round(r.sure / 1000) + " sn");
+      if (guncel(no)) agCiz(b, null);
+    }, function (e) {
+      AG.calisiyor = false;
+      if (guncel(no)) { agCiz(b, null); }
+      hataGoster(e);
+    });
+  }
+
+  function agListe(not) {
+    var s = AG.sonuc, yer = $("#agSonuc");
+    if (!s || !yer) return;
+    var sayi = { hepsi: s.cihazlar.length };
+    s.cihazlar.forEach(function (c) { var t = agTur(c); sayi[t] = (sayi[t] || 0) + 1; });
+    var q = AG.ara.toLowerCase();
+    var goster = s.cihazlar.filter(function (c) {
+      if (AG.suz !== "hepsi" && agTur(c) !== AG.suz) return false;
+      if (!q) return true;
+      return (c.ip + " " + (c.dns || "") + " " + (c.bonjour || "") + " " + AG_TUR[agTur(c)][0]).toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return ipSayi(a.ip) - ipSayi(b.ip); });
+    var h = (not ? '<div class="ag-not" style="margin-top:14px">' + not + "</div>" : "") +
+      '<div class="ag-ozet"><span><b>' + s.cihazlar.length + " cihaz</b> · " + esc(s.ag) + " · " + Math.round(s.sure / 1000) + ' sn</span><button id="agPaylas">Paylaş</button></div>' +
+      '<input class="ara" id="agAra" placeholder="IP, ad ya da tür ara" value="' + esc(AG.ara) + '" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-bottom:10px">' +
+      '<div class="ag-suzgec">' + ["hepsi", "pc", "ag", "yazici", "kamera", "nas", "web", "apple", "diger"].filter(function (t) { return t === "hepsi" || sayi[t]; }).map(function (t) {
+        return '<button data-agsuz="' + t + '"' + (AG.suz === t ? ' class="on"' : "") + ">" + (t === "hepsi" ? "Tümü" : AG_TUR[t][0]) + "<em>" + sayi[t] + "</em></button>";
+      }).join("") + "</div>";
+    h += goster.length ? '<div class="kart liste">' + goster.map(function (c) {
+      var t = agTur(c), ad = agAd(c), gecit = agGecit(c);
+      return '<button class="satir ag-satir" data-agip="' + esc(c.ip) + '"><span class="simge s-' + (t === "diger" ? "soluk" : "bilgi") + '">' + IK[AG_TUR[t][1]] + "</span>" +
+        '<div class="govde"><div class="bas"><span class="ip">' + esc(c.ip) + "</span>" + (gecit ? '<span class="ag-etiket">ağ geçidi</span>' : "") + "</div>" +
+        '<div class="alt">' + esc(ad || AG_TUR[t][0]) + "</div>" +
+        ((c.portlar || []).length ? '<div class="portlar">' + c.portlar.slice(0, 6).map(function (p) {
+          return '<span class="port-cip' + ([80, 443, 8080, 8443, 5000, 5001, 8000].indexOf(p) >= 0 ? " web" : "") + '">' + p + "</span>";
+        }).join("") + (c.portlar.length > 6 ? '<span class="port-cip">+' + (c.portlar.length - 6) + "</span>" : "") + "</div>" : "") +
+        "</div>" + IK.ok.replace("<svg", '<svg class="ok-sag"') + "</button>";
+    }).join("") + "</div>" : '<div class="kart bos">Bu süzgeçte cihaz yok</div>';
+    h += '<div class="ag-not">Tarama telefonda yapılır, sonuç NOC\'a gönderilmez. Ping ve port yanıtı vermeyen cihazlar (ör. güvenlik duvarı açık bilgisayarlar) listede çıkmayabilir.</div>';
+    yer.innerHTML = h;
+    var ara = $("#agAra");
+    ara.addEventListener("input", function () {
+      AG.ara = ara.value; var konum = ara.selectionStart;
+      agListe(not); var y = $("#agAra"); y.focus(); try { y.setSelectionRange(konum, konum); } catch (e) { /* */ }
+    });
+    $$("[data-agsuz]").forEach(function (x) { x.addEventListener("click", function () { AG.suz = x.dataset.agsuz; agListe(not); }); });
+    $$("[data-agip]").forEach(function (x) { x.addEventListener("click", function () { agDetay(x.dataset.agip); }); });
+    $("#agPaylas").addEventListener("click", function () {
+      var metin = "Ağ taraması " + s.ag + " · " + new Date(s.zaman).toLocaleString("tr-TR") + "\n" + s.cihazlar.slice().sort(function (a, b) { return ipSayi(a.ip) - ipSayi(b.ip); }).map(function (c) {
+        return c.ip + "\t" + (agAd(c) || AG_TUR[agTur(c)][0]) + ((c.portlar || []).length ? "\t" + c.portlar.join(",") : "");
+      }).join("\n");
+      if (navigator.share) navigator.share({ title: "Ağ taraması " + s.ag, text: metin }).catch(function () {});
+      else kopyala(metin, "Liste kopyalandı");
+    });
+  }
+
+  function kopyala(metin, mesaj) {
+    var bitti = function () { serit(mesaj || "Kopyalandı"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(metin).then(bitti, function () { eskiKopya(metin); bitti(); });
+    else { eskiKopya(metin); bitti(); }
+  }
+  function eskiKopya(metin) {
+    var t = document.createElement("textarea"); t.value = metin; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) { /* */ } t.remove();
+  }
+
+  function agDetay(ip) {
+    var c = (AG.sonuc && AG.sonuc.cihazlar || []).filter(function (x) { return x.ip === ip; })[0];
+    if (!c) return;
+    var t = agTur(c), web = webAdresi(c);
+    $("#sayfaAlt").innerHTML = '<div class="ag-detay"><div class="sa-simge s-bilgi">' + IK[AG_TUR[t][1]] + "</div><h3>" + esc(agAd(c) || c.ip) + "</h3>" +
+      "<p>" + esc(AG_TUR[t][0]) + (agGecit(c) ? " · büyük olasılıkla ağ geçidi (modem)" : "") + "</p>" +
+      "<dl><dt>IP adresi</dt><dd>" + esc(c.ip) + "</dd>" + (c.dns ? "<dt>DNS adı</dt><dd>" + esc(c.dns) + "</dd>" : "") +
+      (c.bonjour ? "<dt>Yayınladığı ad</dt><dd>" + esc(c.bonjour) + "</dd>" : "") +
+      "<dt>Ping</dt><dd>" + (c.ping ? "yanıt veriyor" : "yanıt vermiyor (portla bulundu)") + "</dd></dl>" +
+      ((c.portlar || []).length ? '<div class="port-liste">' + c.portlar.map(function (p) { return "<div><span>" + esc(PORT_AD[p] || "Port") + "</span><b>" + p + "</b></div>"; }).join("") + "</div>"
+        : '<p style="margin-top:0">Açık port bulunmadı.</p>') +
+      '<div class="dugmeler">' + (web ? '<button class="d-ana" id="agWeb">' + IK.disari + "Web arayüzünü aç</button>" : "") +
+      '<button class="d-ikinci" id="agKopya">' + IK.kopya + "IP'yi kopyala</button>" +
+      '<button class="d-ikinci" id="agKapat">Kapat</button></div></div>';
+    $("#perde").classList.remove("gizli");
+    var kapat = function () { $("#perde").classList.add("gizli"); };
+    $("#agKapat").onclick = kapat;
+    $("#perde").onclick = function (e) { if (e.target.id === "perde") kapat(); };
+    $("#agKopya").onclick = function () { kopyala(c.ip, c.ip + " kopyalandı"); };
+    if (web) $("#agWeb").onclick = function () { kapat(); window.location.href = web; };   // uygulama dışı adres Safari'de açılır
+  }
 
   var alarmSuzgec = "acik";
   EKRAN.alarm = function () {
